@@ -3,7 +3,7 @@ module github.com/arthurforster/pulsarium
 go 1.27.5
 
 require (
-	github.com/google/jsonschema-go v0.4.3
+	github.com/google/jsonschema-go v0.4.4
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	modernc.org/sqlite v1.64.0
 	rsc.io/qr v0.2.0
