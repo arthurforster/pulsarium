@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- A new README with pictures. Details about devices and the operation moved to [docs](docs).
+
 ## [0.5.0] - 2026-12-27
 
 The project is now called **Pulsarium**, because it has long been about more than Mi Fitness. To update from an older version:
