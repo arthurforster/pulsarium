@@ -94,7 +94,7 @@ func (q *Querier) Sleep(ctx context.Context, in ListInput) (*List, error) {
 	if err != nil {
 		return nil, err
 	}
-	return q.finish(ctx, list, limit, "SELECT max(end) FROM sleep")
+	return q.finish(ctx, list, limit, newestSleep)
 }
 
 func (q *Querier) scanNight(rows *sql.Rows, names map[int64]string, details bool) (Object, error) {
@@ -179,7 +179,7 @@ func (q *Querier) Workouts(ctx context.Context, in ListInput) (*List, error) {
 	if err != nil {
 		return nil, err
 	}
-	return q.finish(ctx, list, limit, "SELECT max(start) FROM workout")
+	return q.finish(ctx, list, limit, newestWorkout)
 }
 
 func (q *Querier) scanWorkout(rows *sql.Rows, names map[int64]string, details bool) (Object, error) {

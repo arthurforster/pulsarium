@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- `newest_data` also considers sleep and workouts. It looked too old when only a night had arrived.
+
 ### Changed
 
 - A new README with pictures. Details about devices and the operation moved to [docs](docs).

@@ -104,7 +104,7 @@ func (q *Querier) Summary(ctx context.Context, in SummaryInput) (*Summary, error
 	if out.Notes, err = q.notesFor(ctx, out.From, out.To); err != nil {
 		return nil, err
 	}
-	out.Freshness, err = q.freshness(ctx, "SELECT max((SELECT max(ts) FROM sample WHERE metric=metric.id)) FROM metric")
+	out.Freshness, err = q.freshness(ctx, newestOfAll)
 	return out, err
 }
 

@@ -78,7 +78,7 @@ func (q *Querier) Overview(ctx context.Context, in ListInput) (*List, error) {
 	slices.SortFunc(list.Items, func(a, b Object) int {
 		return strings.Compare(b["day"].(string), a["day"].(string))
 	})
-	return q.finish(ctx, list, limit, "SELECT max((SELECT max(ts) FROM sample WHERE metric=metric.id)) FROM metric")
+	return q.finish(ctx, list, limit, newestOfAll)
 }
 
 func (q *Querier) addMetrics(ctx context.Context, days dayMap, names map[int64]string, from, to time.Time) error {

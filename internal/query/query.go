@@ -40,6 +40,14 @@ type Freshness struct {
 	NewestData string `json:"newest_data,omitempty"`
 }
 
+// Queries for the newest instant of the data. They only read a few rows of an index.
+const (
+	newestSleep   = "SELECT max(end) FROM sleep WHERE day=(SELECT max(day) FROM sleep)"
+	newestWorkout = "SELECT max(coalesce(end, start)) FROM workout WHERE start=(SELECT max(start) FROM workout)"
+	newestOfAll   = "SELECT max(newest) FROM (SELECT max((SELECT max(ts) FROM sample WHERE metric=metric.id)) AS newest FROM metric" +
+		" UNION ALL " + newestSleep + " UNION ALL " + newestWorkout + ")"
+)
+
 // freshness describes the last sync. newestSQL selects the newest instant of
 // the data in question.
 func (q *Querier) freshness(ctx context.Context, newestSQL string, args ...any) (Freshness, error) {

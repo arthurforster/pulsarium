@@ -24,6 +24,37 @@ type harness struct {
 	now   time.Time
 }
 
+// The cloud can have a night before it has the other values of that day.
+func TestNewestData(t *testing.T) {
+	h := newHarness(t, "2026-12-27T09:00")
+	newest := func(want string) {
+		t.Helper()
+		h.must(h.batch.Commit())
+		status, err := h.Status(t.Context())
+		h.must(err)
+		overview, err := h.Overview(t.Context(), query.ListInput{})
+		h.must(err)
+		summary, err := h.Summary(t.Context(), query.SummaryInput{})
+		h.must(err)
+		for name, got := range map[string]query.Freshness{"status": status.Freshness, "overview": overview.Freshness, "summary": summary.Freshness} {
+			if got.NewestData != want {
+				t.Errorf("newest data of %s = %q, want %q", name, got.NewestData, want)
+			}
+		}
+	}
+	newest("")
+	h.night("2026-12-25T22:00", "2026-12-26T08:06", nil)
+	h.night("2026-12-26T22:41", "2026-12-27T07:51", nil)
+	newest("2026-12-27T07:51+01:00")
+	h.sample("band", "heart_rate.bpm", h.at("2026-12-25T10:30"), 70)
+	newest("2026-12-27T07:51+01:00")
+	h.must(h.batch.PutWorkout(t.Context(), health.Workout{SourceID: "band", Type: "running", Day: "2026-12-27",
+		Start: h.at("2026-12-27T08:00").Unix(), End: h.at("2026-12-27T08:30").Unix(), Raw: "{}"}))
+	newest("2026-12-27T08:30+01:00")
+	h.sample("band", "heart_rate.bpm", h.at("2026-12-27T08:50"), 70)
+	newest("2026-12-27T08:50+01:00")
+}
+
 func newHarness(t *testing.T, now string) *harness {
 	t.Helper()
 	loc, err := time.LoadLocation("Europe/Berlin")

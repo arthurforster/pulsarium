@@ -67,7 +67,7 @@ func (q *Querier) Status(ctx context.Context) (*Status, error) {
 	if err != nil {
 		return nil, err
 	}
-	out.Freshness, err = q.freshness(ctx, "SELECT max((SELECT max(ts) FROM sample WHERE metric=metric.id)) FROM metric")
+	out.Freshness, err = q.freshness(ctx, newestOfAll)
 	return out, err
 }
 
