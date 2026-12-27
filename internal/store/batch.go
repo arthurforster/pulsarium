@@ -21,6 +21,9 @@ const (
 // Batch collects the writes of one sync in few transactions. Rows that did not
 // change are not written again. It must not be used by several goroutines.
 type Batch struct {
+	// Older means that the data gets older with each write, see PutSleep.
+	Older bool
+
 	db      *sql.DB
 	prefix  string  // of the names of streams and sources
 	tx      *sql.Tx // nil between transactions
@@ -66,18 +69,26 @@ func (b *Batch) reset() {
 	clear(b.stmts) // Statements end with their transaction.
 }
 
+// begin starts a transaction if there is none.
+func (b *Batch) begin(ctx context.Context) error {
+	if b.tx != nil {
+		return nil
+	}
+	tx, err := b.db.BeginTx(ctx, nil)
+	if err == nil {
+		b.tx, b.begun = tx, time.Now()
+	}
+	return err
+}
+
 // exec returns the number of changed rows.
 func (b *Batch) exec(ctx context.Context, query string, args ...any) (int64, error) {
 	// The transaction outlives ctx, so that a stopped sync keeps its data. It
 	// also saves CPU time: for a context that can end, the driver starts a
 	// goroutine per statement.
 	ctx = context.WithoutCancel(ctx)
-	if b.tx == nil {
-		tx, err := b.db.BeginTx(ctx, nil)
-		if err != nil {
-			return 0, err
-		}
-		b.tx, b.begun = tx, time.Now()
+	if err := b.begin(ctx); err != nil {
+		return 0, err
 	}
 	stmt := b.stmts[query]
 	if stmt == nil {
@@ -150,10 +161,23 @@ func (b *Batch) PutSample(ctx context.Context, s health.Sample) error {
 
 // PutSleep stores a night. A corrected night can start and end at other times
 // than before, so it replaces every night of the same source that it overlaps.
+// If the batch goes back in time, it can meet the first part of a night that is
+// already complete, and leaves that one.
 func (b *Batch) PutSleep(ctx context.Context, s health.Sleep) error {
 	src, err := b.source(ctx, s.SourceID)
 	if err != nil {
 		return err
+	}
+	if b.Older {
+		ctx := context.WithoutCancel(ctx) // like exec
+		if err := b.begin(ctx); err != nil {
+			return err
+		}
+		var complete bool
+		err := b.tx.QueryRowContext(ctx, selectLaterSleep, s.Start-maxSession, s.End, s.End, src).Scan(&complete)
+		if err != nil || complete {
+			return err
+		}
 	}
 	if err := b.execData(ctx, deleteOverlappingSleep, s.Start-maxSession, s.End, s.Start, src, s.Start); err != nil {
 		return err

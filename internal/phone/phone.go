@@ -184,7 +184,7 @@ func (b *batch) putRecord(ctx context.Context, kind string, r record, nights *[]
 		}
 		return b.PutWorkout(ctx, workout)
 	}
-	samples, err := r.samples(kind)
+	samples, err := r.samples(kind, b.loc)
 	if err != nil {
 		return err
 	}

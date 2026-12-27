@@ -63,6 +63,22 @@ func TestSummary(t *testing.T) {
 	h.wantParts(h.json(h.Summary(t.Context(), query.SummaryInput{To: "2026-01-01"})), `"metrics":[]`)
 }
 
+// After a change of the watch, the old one still has more days in the time before.
+func TestSummaryAfterNewDevice(t *testing.T) {
+	h := newHarness(t, "2026-12-27T12:00")
+	for day := 1; day <= 30; day++ {
+		source := "phone"
+		if day <= 4 {
+			source = "band"
+		}
+		at := h.now.AddDate(0, 0, -day)
+		h.sample(source, "steps.steps", at, 5000)
+		h.night(at.Add(-14*time.Hour).Format("2006-01-02T15:04"), at.Add(-5*time.Hour).Format("2006-01-02T15:04"), nil)
+	}
+	h.must(h.batch.Commit())
+	h.wantParts(h.json(h.Summary(t.Context(), query.SummaryInput{Days: 3})), `["steps","Band",2,5000,`)
+}
+
 func TestNotes(t *testing.T) {
 	h := newHarness(t, "2026-12-25T12:00")
 	h.must(h.batch.Commit())

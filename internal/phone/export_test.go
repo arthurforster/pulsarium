@@ -17,7 +17,7 @@ func ParseAll(raw []byte) error {
 	_, err2 := r.workout(time.UTC)
 	errs := []error{err1, err2}
 	for kind := range metrics {
-		_, err := r.samples(kind)
+		_, err := r.samples(kind, time.UTC)
 		errs = append(errs, err)
 	}
 	for _, err := range errs {

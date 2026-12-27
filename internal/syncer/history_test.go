@@ -9,6 +9,7 @@ import (
 	"github.com/arthurforster/pulsarium/internal/cloud"
 	"github.com/arthurforster/pulsarium/internal/huawei"
 	"github.com/arthurforster/pulsarium/internal/huaweitest"
+	"github.com/arthurforster/pulsarium/internal/localtime"
 	"github.com/arthurforster/pulsarium/internal/store"
 	"github.com/arthurforster/pulsarium/internal/syncer"
 	"github.com/arthurforster/pulsarium/internal/xiaomitest"
@@ -46,6 +47,18 @@ func TestHistory(t *testing.T) {
 	if run := h.sync(store.RunOK); run.Requests*20 > first.Requests {
 		t.Errorf("Requests = %d, then %d, want far less", first.Requests, run.Requests)
 	}
+}
+
+// Older data comes last. The first part of a night must not replace all of it.
+func TestHistoryKeepsCompleteNight(t *testing.T) {
+	h := newHistoryHarness(t)
+	begin := localtime.DayStart(h.now, h.cfg.Location, -7).Format(time.DateOnly)
+	before := localtime.DayStart(h.now, h.cfg.Location, -8).Format(time.DateOnly)
+	h.addNight(before+"T21:00", before+"T23:50")
+	h.addNight(before+"T21:00", begin+"T07:00")
+	h.sync(store.RunOK)
+	h.wantCount(1, "SELECT count(*) FROM sleep")
+	h.wantCount(h.at(begin+"T07:00").Unix(), "SELECT max(end) FROM sleep")
 }
 
 // An account without data must not cause requests for ten years.

@@ -88,7 +88,7 @@ The app sends the last 30 days once. After that, Health Connect tells it what ha
 
 **A known password only without data.** `admin` and `changeme` make the start simple. They stop working as soon as a password is set or anything is stored, so they cannot open health data. A start password never leads to a session, only to the question for a new password.
 
-**Days are local days.** They have 23 to 25 hours. Aggregates per day use the real start of each day, not multiples of 24 hours. A night belongs to the day of waking up. If a record carries its own time zone, that one counts.
+**Days are local days.** They have 23 to 25 hours. Aggregates per day use the real start of each day, not multiples of 24 hours. A night belongs to the day of waking up. A daily total of the phone keeps the date that the phone had, also abroad. If a record carries its own time zone, that one counts.
 
 **Absent is not 0.** A band reports 0 when it could not measure a heart rate, SpO2, stress, VO2max or weight. These values are dropped. 0 steps are a value.
 

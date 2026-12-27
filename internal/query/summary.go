@@ -42,7 +42,7 @@ type Summary struct {
 type daily map[int]float64
 
 // Summary describes a period in a few lines. The values of a metric come from
-// the source with the most days, so that no device counts twice.
+// the source with the most days in the period, so that no device counts twice.
 func (q *Querier) Summary(ctx context.Context, in SummaryInput) (*Summary, error) {
 	if in.Days < 0 || in.Days > maxSummaryDays {
 		return nil, fmt.Errorf("days must be between 1 and %d", maxSummaryDays)
@@ -69,7 +69,7 @@ func (q *Querier) Summary(ctx context.Context, in SummaryInput) (*Summary, error
 		return nil, err
 	}
 	add := func(name string, bySource map[int64]daily) {
-		if src, values, ok := mostDays(bySource); ok {
+		if src, values, ok := mostDays(bySource, baseline); ok {
 			if row := q.compare(values, first, baseline, in.Days); row != nil {
 				out.Metrics = append(out.Metrics, append([]any{name, names[src]}, row...))
 			}
@@ -143,10 +143,19 @@ func put(bySource map[int64]daily, src int64, day int, v float64) {
 	bySource[src][day] = v
 }
 
-func mostDays(bySource map[int64]daily) (src int64, values daily, ok bool) {
+// mostDays returns the source with the most days in the period, which starts at
+// the day start. The time before only decides between equals.
+func mostDays(bySource map[int64]daily, start int) (src int64, values daily, ok bool) {
+	most := 0
 	for _, id := range slices.Sorted(maps.Keys(bySource)) {
-		if len(bySource[id]) > len(values) {
-			src, values, ok = id, bySource[id], true
+		days := 0
+		for day := range bySource[id] {
+			if day >= start {
+				days++
+			}
+		}
+		if days > most || days == most && len(bySource[id]) > len(values) {
+			src, values, ok, most = id, bySource[id], true, days
 		}
 	}
 	return src, values, ok

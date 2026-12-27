@@ -56,6 +56,7 @@ func (p *pull) history(ctx context.Context, started time.Time) error {
 	if err != nil {
 		return &storeError{err}
 	}
+	p.batch.Older = true
 	begin := localtime.DayStart(p.now(), p.cfg.Location, -recentDays)
 	var open []*part
 	for _, part := range p.parts {

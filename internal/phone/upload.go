@@ -18,6 +18,7 @@ import (
 
 const (
 	maxSession = 2 * 24 * time.Hour // longer sessions are errors
+	maxZoneGap = 27 * time.Hour     // more than between any two time zones
 	oldest     = 1e9                // Unix time, 2001
 	newest     = 1e10               // Unix time, 2286
 )
@@ -132,11 +133,15 @@ func (r record) day(t time.Time, offset string, loc *time.Location) string {
 	return t.In(loc).Format(time.DateOnly)
 }
 
-func (r record) samples(kind string) ([]health.Sample, error) {
+func (r record) samples(kind string, loc *time.Location) ([]health.Sample, error) {
 	at, ok := instant(r.Payload, "time")
 	if !ok {
 		if at, ok = instant(r.Payload, "start_time"); !ok {
 			return nil, health.ErrUnreadable
+		}
+		// Abroad, midnight on the phone is in the middle of a day at home.
+		if day, err := time.ParseInLocation(time.DateOnly, text(r.Payload, "day"), loc); err == nil && day.Sub(at).Abs() < maxZoneGap {
+			at = day
 		}
 		// The app calculates totals per day. The first day of its window is cut
 		// off at an odd time. That part would count twice next to the whole day.

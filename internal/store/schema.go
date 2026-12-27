@@ -56,6 +56,9 @@ const (
 	deleteOverlappingSleep = `
 DELETE FROM sleep WHERE start>? AND start<? AND end>? AND src=? AND start<>?`
 
+	selectLaterSleep = `
+SELECT EXISTS(SELECT 1 FROM sleep WHERE start>? AND start<? AND end>? AND src=?)`
+
 	deleteOverlappingWorkouts = `
 DELETE FROM workout WHERE start>? AND start<? AND end>? AND src=? AND start<>? AND type=?`
 )

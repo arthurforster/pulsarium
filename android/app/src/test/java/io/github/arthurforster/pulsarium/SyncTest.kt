@@ -170,6 +170,7 @@ class SyncTest {
         )
         val entries = sync()
         assertEquals(setOf("2026-10-24T22:00:00Z", "2026-10-25T23:00:00Z"), entries.map { it.json.getString("start_time") }.toSet())
+        assertEquals(setOf("2026-10-25", "2026-10-26"), entries.map { it.json.getString("day") }.toSet())
         assertEquals(2, entries.size)
         assertEquals(8421, entries[0].json.getInt("count"))
         assertTrue("a total has no source", entries.none { it.json.has("metadata") })

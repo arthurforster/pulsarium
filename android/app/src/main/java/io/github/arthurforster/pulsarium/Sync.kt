@@ -168,7 +168,8 @@ class Sync(
             val end = day.plusDays(1).start()
             val result = client.aggregate(AggregateRequest(setOf(total.metric), TimeRangeFilter.between(start, end)))
             result[total.metric]?.let {
-                waiting += Entry(total.kind, JSONObject().put("start_time", start.toString()).put(total.field, number(it)))
+                val json = JSONObject().put("start_time", start.toString()).put("day", day.toString()).put(total.field, number(it))
+                waiting += Entry(total.kind, json)
             }
         }
         changedDays.clear()

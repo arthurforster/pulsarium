@@ -147,6 +147,16 @@ func TestCorrectedValues(t *testing.T) {
 	h.want(overview, err, `"steps":{"Phone total":250}`, `"sleep":{"Phone total":[{"end":"2026-12-25T07:30+01:00","start":"2026-12-25T05:30+01:00"}]}`)
 }
 
+// The own app names the day of a total, HC Webhook does not.
+func TestTotalsAbroad(t *testing.T) {
+	h := newHarness(t)
+	h.mustUpload(`{"steps":[{"count":4000,"start_time":"2026-12-23T23:00:00Z","day":"2026-12-24"}]}`)
+	h.mustUpload(`{"steps":[{"count":6000,"start_time":"2026-12-23T17:00:00Z","day":"2026-12-24"},
+		{"count":7000,"start_time":"2026-12-24T17:00:00Z","day":"2026-12-25"}]}`)
+	steps, err := h.Timeseries(t.Context(), query.TimeseriesInput{Metric: "steps"})
+	h.want(steps, err, `"rows":[["2026-12-24",6000,1],["2026-12-25",7000,1]]`)
+}
+
 func TestTestButtonStoresNothing(t *testing.T) {
 	h := newHarness(t)
 	h.mustUpload(strings.Replace(day, "{", `{"test":true,`, 1))
