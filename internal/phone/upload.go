@@ -30,16 +30,33 @@ const kcalPerWatt = 86400 / 4184.0
 type value struct {
 	field, metric string
 	zeroIsValue   bool    // otherwise 0 means "not measured"
+	optional      bool    // the record is readable without it
 	factor        float64 // to convert the unit, 0 keeps the value
 }
 
 // metrics lists the kinds of simple records. They share the names of the metrics
 // with the data of the Xiaomi cloud, so that all tools work for both.
 var metrics = map[string][]value{
-	"steps":                  {{field: "count", metric: "steps.steps", zeroIsValue: true}},
-	"distance":               {{field: "meters", metric: "steps.distance", zeroIsValue: true}},
-	"active_calories":        {{field: "calories", metric: "calories.calories", zeroIsValue: true}},
-	"total_calories":         {{field: "calories", metric: "calories.total_calories", zeroIsValue: true}},
+	"steps":             {{field: "count", metric: "steps.steps", zeroIsValue: true}},
+	"distance":          {{field: "meters", metric: "steps.distance", zeroIsValue: true}},
+	"active_calories":   {{field: "calories", metric: "calories.calories", zeroIsValue: true}},
+	"total_calories":    {{field: "calories", metric: "calories.total_calories", zeroIsValue: true}},
+	"floors":            {{field: "floors", metric: "floors.floors", zeroIsValue: true}},
+	"elevation_gained":  {{field: "meters", metric: "elevation.gained", zeroIsValue: true}},
+	"wheelchair_pushes": {{field: "count", metric: "wheelchair.pushes", zeroIsValue: true}},
+	"mindfulness":       {{field: "duration_seconds", metric: "mindfulness.duration_s"}},
+	"hydration":         {{field: "liters", metric: "hydration.liters"}},
+	// The single meals of HC Webhook have another name. Several can have the
+	// same time, so that they would replace each other.
+	"nutrition_total": {
+		{field: "calories", metric: "nutrition.kcal", zeroIsValue: true, optional: true},
+		{field: "protein_grams", metric: "nutrition.protein_g", zeroIsValue: true, optional: true},
+		{field: "carbs_grams", metric: "nutrition.carbs_g", zeroIsValue: true, optional: true},
+		{field: "fat_grams", metric: "nutrition.fat_g", zeroIsValue: true, optional: true},
+		{field: "sugar_grams", metric: "nutrition.sugar_g", zeroIsValue: true, optional: true},
+		{field: "dietary_fiber_grams", metric: "nutrition.fiber_g", zeroIsValue: true, optional: true},
+		{field: "sodium_grams", metric: "nutrition.sodium_g", zeroIsValue: true, optional: true},
+	},
 	"heart_rate":             {{field: "bpm", metric: "heart_rate.bpm"}},
 	"resting_heart_rate":     {{field: "bpm", metric: "resting_heart_rate.bpm"}},
 	"heart_rate_variability": {{field: "rmssd_millis", metric: "hrv.rmssd"}},
@@ -50,6 +67,7 @@ var metrics = map[string][]value{
 	"blood_pressure":         {{field: "systolic", metric: "blood_pressure.systolic"}, {field: "diastolic", metric: "blood_pressure.diastolic"}},
 	"blood_glucose":          {{field: "mmol_per_liter", metric: "blood_glucose.mmol_per_l"}},
 	"weight":                 {{field: "kilograms", metric: health.Weight}},
+	"height":                 {{field: "meters", metric: "height.m"}},
 	"body_fat":               {{field: "percentage", metric: health.BodyFat}},
 	"body_water_mass":        {{field: "kilograms", metric: health.BodyWaterMass}},
 	"bone_mass":              {{field: "kilograms", metric: health.BoneMass}},
@@ -153,6 +171,7 @@ func (r record) samples(kind string, loc *time.Location) ([]health.Sample, error
 	for _, v := range metrics[kind] {
 		n := r.Number(v.field)
 		switch {
+		case n == nil && v.optional:
 		case n == nil:
 			return nil, health.ErrUnreadable
 		case *n != 0 || v.zeroIsValue:
@@ -223,6 +242,7 @@ func (r record) sleep(loc *time.Location) (health.Sleep, error) {
 var workoutFields = map[string]string{
 	"duration_seconds": "duration", "distance_meters": "distance",
 	"avg_heart_rate_bpm": "avg_hrm", "max_heart_rate_bpm": "max_hrm",
+	"active_calories": "calories", "elevation_meters": "elevation_gained",
 }
 
 func (r record) workout(loc *time.Location) (health.Workout, error) {

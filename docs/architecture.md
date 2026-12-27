@@ -60,7 +60,7 @@ What an error means:
 
 The app posts JSON to `/upload`, in the format of the app HC Webhook, which also works. Its records are translated to the metrics of the Xiaomi cloud, so that all tools work for both. The upload is stored completely before the answer, otherwise the app repeats it. Repeated records replace themselves. A test, which checks address and key, stores nothing.
 
-The app sends the last 30 days once. After that, Health Connect tells it what has changed, also if a watch delivers late. Everything older follows in steps of 30 days back to the first record, if the user allows access to past data. Health Connect limits how much an app may read, so the app remembers how far it came. It remembers the new position only after the service has stored the values. Steps, distance and calories go as totals of the days that have changed, in which Health Connect counts phone and watch once. Android decides when the hourly job runs.
+The app sends the last 30 days once. After that, Health Connect tells it what has changed, also if a watch delivers late. Everything older follows in steps of 30 days back to the first record, if the user allows access to past data. Health Connect limits how much an app may read, so the app remembers how far it came. It remembers the new position only after the service has stored the values. Steps, calories, water and all else that adds up go as totals of the days that have changed, in which Health Connect counts phone and watch once. Android decides when the hourly job runs.
 
 ## Several people
 

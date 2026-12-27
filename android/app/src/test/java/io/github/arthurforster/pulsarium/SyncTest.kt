@@ -1,19 +1,38 @@
+@file:OptIn(ExperimentalMindfulnessSessionApi::class)
+
 package io.github.arthurforster.pulsarium
 
+import androidx.health.connect.client.feature.ExperimentalMindfulnessSessionApi
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.FloorsClimbedRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeightRecord
+import androidx.health.connect.client.records.HydrationRecord
+import androidx.health.connect.client.records.MindfulnessSessionRecord
+import androidx.health.connect.client.records.NutritionRecord
+import androidx.health.connect.client.records.PowerRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.WheelchairPushesRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.testing.FakeHealthConnectClient
 import androidx.health.connect.client.testing.FakePermissionController
 import androidx.health.connect.client.testing.stubs.stub
 import androidx.health.connect.client.testing.AggregationResult
+import androidx.health.connect.client.units.grams
+import androidx.health.connect.client.units.kilocalories
 import androidx.health.connect.client.units.kilograms
+import androidx.health.connect.client.units.liters
+import androidx.health.connect.client.units.meters
+import androidx.health.connect.client.units.metersPerSecond
+import androidx.health.connect.client.units.watts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -180,8 +199,65 @@ class SyncTest {
     fun sendsNoTotalIfThereIsNone() {
         allow(StepsRecord::class)
         client.overrides.aggregate = stub(default = AggregationResult())
-        insert(StepsRecord(now.minusSeconds(600), null, now, null, 50, metadata("a")))
+        insert(StepsRecord(now.minusSeconds(600), null, now.minusSeconds(60), null, 50, metadata("a")))
         assertEquals(emptyList<Entry>(), sync())
+    }
+
+    @Test
+    fun sendsAllKindsOfTotals() {
+        allow(
+            FloorsClimbedRecord::class, ElevationGainedRecord::class, WheelchairPushesRecord::class, HydrationRecord::class,
+            NutritionRecord::class,
+        )
+        client.overrides.aggregate = stub(
+            default = AggregationResult(
+                metrics = mapOf(
+                    FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL to 12.0,
+                    ElevationGainedRecord.ELEVATION_GAINED_TOTAL to 36.5.meters,
+                    WheelchairPushesRecord.COUNT_TOTAL to 900L,
+                    HydrationRecord.VOLUME_TOTAL to 1.75.liters,
+                    NutritionRecord.ENERGY_TOTAL to 2100.0.kilocalories,
+                    NutritionRecord.PROTEIN_TOTAL to 95.0.grams,
+                ),
+            ),
+        )
+        val start = now.minusSeconds(700)
+        val end = now.minusSeconds(100)
+        insert(
+            FloorsClimbedRecord(start, null, end, null, 12.0, metadata("a")),
+            ElevationGainedRecord(start, null, end, null, 36.5.meters, metadata("b")),
+            WheelchairPushesRecord(start, null, end, null, 900, metadata("c")),
+            HydrationRecord(start, null, end, null, 1.75.liters, metadata("d")),
+            NutritionRecord(start, null, end, null, metadata("e"), energy = 2100.0.kilocalories, protein = 95.0.grams),
+        )
+        val sent = sync().associate { it.kind to it.json }
+        assertEquals(totals.keys.size - 4, sent.size) // without steps, distance and calories
+        assertEquals(12.0, sent.getValue("floors").getDouble("floors"), 0.0)
+        assertEquals(36.5, sent.getValue("elevation_gained").getDouble("meters"), 0.0)
+        assertEquals(900, sent.getValue("wheelchair_pushes").getInt("count"))
+        assertEquals(1.75, sent.getValue("hydration").getDouble("liters"), 0.0)
+        val food = sent.getValue("nutrition_total")
+        assertEquals(2100.0, food.getDouble("calories"), 1e-6)
+        assertEquals(95.0, food.getDouble("protein_grams"), 1e-6)
+        assertTrue("not recorded", !food.has("fat_grams"))
+    }
+
+    @Test
+    fun sendsSingleMindfulnessSessions() {
+        allow(MindfulnessSessionRecord::class)
+        val type = MindfulnessSessionRecord.MINDFULNESS_SESSION_TYPE_MEDITATION
+        insert(MindfulnessSessionRecord(now.minusSeconds(700), null, now.minusSeconds(100), null, metadata("a"), type))
+        val json = sync().single().json
+        assertEquals("2026-10-26T11:48:20Z", json.getString("start_time"))
+        assertEquals(600, json.getInt("duration_seconds"))
+        assertTrue(json.has("metadata"))
+    }
+
+    @Test
+    fun sendsTheHeight() {
+        allow(HeightRecord::class)
+        insert(HeightRecord(now.minusSeconds(60), null, 1.82.meters, metadata("a")))
+        assertEquals(1.82, sync().single().json.getDouble("meters"), 0.0)
     }
 
     @Test
@@ -220,6 +296,28 @@ class SyncTest {
         assertEquals("56", json.getString("type"))
         assertEquals(140, json.getInt("avg_heart_rate_bpm"))
         assertTrue("not measured", !json.has("max_heart_rate_bpm") && !json.has("distance_meters"))
+    }
+
+    @Test
+    fun addsWhatOnlyWorkoutsNeed() {
+        allow(ExerciseSessionRecord::class, ActiveCaloriesBurnedRecord::class, PowerRecord::class, SpeedRecord::class)
+        client.overrides.aggregate = stub(
+            default = AggregationResult(
+                metrics = mapOf(
+                    ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL to 310.0.kilocalories,
+                    PowerRecord.POWER_AVG to 180.0.watts,
+                ),
+            ),
+        )
+        val start = now.minusSeconds(3600)
+        val end = now.minusSeconds(60)
+        insert(ExerciseSessionRecord(start, null, end, null, metadata("e"), ExerciseSessionRecord.EXERCISE_TYPE_BIKING))
+        insert(SpeedRecord(start, null, end, null, listOf(SpeedRecord.Sample(start, 9.5.metersPerSecond)), metadata("s")))
+        val json = sync().single().json // The speed itself is not sent.
+        assertEquals(310.0, json.getDouble("active_calories"), 1e-6)
+        assertEquals(180.0, json.getDouble("avg_power_watts"), 1e-6)
+        assertEquals(9.5, number(9.5.metersPerSecond)) // The fake client cannot return a speed.
+        assertTrue("not measured", !json.has("max_power_watts"))
     }
 
     @Test

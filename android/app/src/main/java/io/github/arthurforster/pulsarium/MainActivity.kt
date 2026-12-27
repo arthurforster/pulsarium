@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMindfulnessSessionApi::class)
+
 package io.github.arthurforster.pulsarium
 
 import android.content.ActivityNotFoundException
@@ -13,9 +15,11 @@ import androidx.core.net.toUri
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.feature.ExperimentalMindfulnessSessionApi
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.permission.HealthPermission.Companion.PERMISSION_READ_HEALTH_DATA_HISTORY
 import androidx.health.connect.client.permission.HealthPermission.Companion.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
+import androidx.health.connect.client.records.MindfulnessSessionRecord
 import androidx.health.connect.client.records.SkinTemperatureRecord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -206,9 +210,7 @@ class MainActivity : ComponentActivity() {
 
     private fun wanted(client: HealthConnectClient): Set<String> {
         val available = { feature: Int -> client.features.getFeatureStatus(feature) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE }
-        val types = recordTypes.filter {
-            it != SkinTemperatureRecord::class || available(HealthConnectFeatures.FEATURE_SKIN_TEMPERATURE)
-        }
+        val types = (recordTypes + workoutDetails.keys).filter { type -> newerTypes[type]?.let(available) ?: true }
         return types.map { HealthPermission.getReadPermission(it) }.toSet() + extras.filterValues(available).keys
     }
 
@@ -281,6 +283,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        /** Kinds of records that not every phone knows, with the feature they need. */
+        val newerTypes = mapOf(
+            MindfulnessSessionRecord::class to HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION,
+            SkinTemperatureRecord::class to HealthConnectFeatures.FEATURE_SKIN_TEMPERATURE,
+        )
+
         /** Permissions that improve the sync, but give access to no data, with the feature they need. */
         val extras = mapOf(
             PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND to HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND,

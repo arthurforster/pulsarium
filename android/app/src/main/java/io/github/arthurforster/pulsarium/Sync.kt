@@ -1,12 +1,11 @@
 package io.github.arthurforster.pulsarium
 
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.changes.UpsertionChange
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.permission.HealthPermission.Companion.PERMISSION_READ_HEALTH_DATA_HISTORY
-import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
-import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ChangesTokenRequest
@@ -33,6 +32,7 @@ class Sync(
     private val waiting = mutableListOf<Entry>()
     private val changedDays = mutableSetOf<Pair<KClass<out Record>, LocalDate>>()
     private var allowed = emptySet<KClass<out Record>>()
+    private var details = emptyMap<String, AggregateMetric<*>>()
 
     suspend fun run() {
         val granted = client.permissionController.getGrantedPermissions()
@@ -40,8 +40,10 @@ class Sync(
         if (allowed.isEmpty()) {
             return
         }
+        val readable = workoutDetails.filterKeys { HealthPermission.getReadPermission(it) in granted }
+        details = readable.values.fold(emptyMap()) { all, fields -> all + fields }
         val history = PERMISSION_READ_HEALTH_DATA_HISTORY in granted
-        val permissions = allowed.mapTo(mutableSetOf()) { HealthPermission.getReadPermission(it) }
+        val permissions = (allowed + readable.keys).mapTo(mutableSetOf()) { HealthPermission.getReadPermission(it) }
         if (history) {
             permissions += PERMISSION_READ_HEALTH_DATA_HISTORY
         }
@@ -139,15 +141,6 @@ class Sync(
 
     /** Adds what the app of the watch has measured during a workout. */
     private suspend fun addDetails(workout: ExerciseSessionRecord, entry: Entry) {
-        val details = buildMap {
-            if (DistanceRecord::class in allowed) {
-                put("distance_meters", DistanceRecord.DISTANCE_TOTAL)
-            }
-            if (HeartRateRecord::class in allowed) {
-                put("avg_heart_rate_bpm", HeartRateRecord.BPM_AVG)
-                put("max_heart_rate_bpm", HeartRateRecord.BPM_MAX)
-            }
-        }
         if (details.isEmpty()) {
             return
         }
@@ -162,14 +155,18 @@ class Sync(
     }
 
     private suspend fun finish() {
-        for ((type, day) in changedDays) {
-            val total = totals.getValue(type)
+        // One request per day, because Health Connect limits their number.
+        for ((day, types) in changedDays.groupBy({ it.second }, { totals.getValue(it.first) })) {
             val start = day.start()
-            val end = day.plusDays(1).start()
-            val result = client.aggregate(AggregateRequest(setOf(total.metric), TimeRangeFilter.between(start, end)))
-            result[total.metric]?.let {
-                val json = JSONObject().put("start_time", start.toString()).put("day", day.toString()).put(total.field, number(it))
-                waiting += Entry(total.kind, json)
+            val metrics = types.flatMapTo(mutableSetOf()) { it.fields.values }
+            val result = client.aggregate(AggregateRequest(metrics, TimeRangeFilter.between(start, day.plusDays(1).start())))
+            for (total in types) {
+                val values = total.fields.mapNotNull { (field, metric) -> result[metric]?.let { field to number(it) } }
+                if (values.isNotEmpty()) {
+                    val json = JSONObject().put("start_time", start.toString()).put("day", day.toString())
+                    values.forEach { (field, value) -> json.put(field, value) }
+                    waiting += Entry(total.kind, json)
+                }
             }
         }
         changedDays.clear()

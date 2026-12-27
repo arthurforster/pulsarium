@@ -15,9 +15,9 @@ The web interface shows every step. This page explains what happens and what to 
 
 Your assistant can also give you a link to these steps, valid for 15 minutes: **"Connect my device."**
 
-The app then sends new values about every hour, if you allow the access in the background. Otherwise it does so whenever you open it. It asks only for the kinds of data that this service stores. Steps, distance and calories arrive as totals per day, in which Health Connect counts steps of phone and watch once. The app needs an address with `https`.
+The app then sends new values about every hour, if you allow the access in the background. Otherwise it does so whenever you open it. It asks only for the kinds of data that this service stores. Steps, distance, calories, floors, elevation, water and nutrition arrive as totals per day, in which Health Connect counts steps of phone and watch once. The app needs an address with `https`.
 
-On an iPhone, the app Health Webhook can send the values. The page shows what to enter there.
+On an iPhone, the app Health Webhook can send the values. The page shows what to enter there. The service does not store nutrition that arrives this way.
 
 ## Xiaomi, through the cloud
 
@@ -50,7 +50,8 @@ If the login fails, **Copy report** in the app helps to find the reason. As an a
 - Single values that were deleted in the cloud or on the phone stay in the local database.
 - How far back the clouds keep data is unknown. A phone delivers what Health Connect has. Without the permission for past data these are the last 30 days.
 - A device that is connected both ways appears as two sources. Do not add them up.
+- What a vendor does not share with Health Connect cannot arrive, for example the Body Battery of Garmin. The app does not ask for data about the menstrual cycle and sexual activity.
 - GPS tracks and the second-by-second course of workouts are not fetched.
-- Huawei merges the data of all devices of an account. It delivers steps, calories, resting heart rate and stress per day, and nights without the course of their stages.
+- Huawei merges the data of all devices of an account. It delivers steps, calories, floors, resting heart rate and stress per day, and nights without the course of their stages. Single values of SpO2, blood pressure and temperature are not fetched, because no source shows how to ask for them reliably.
 - If several people use one scale with the same Huawei account, their weights cannot be told apart.
 - The owner, and everyone with `MCP_TOKEN`, can read the health data of all people.

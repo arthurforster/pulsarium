@@ -148,11 +148,12 @@ func (q *Querier) scanNight(rows *sql.Rows, names map[int64]string, details bool
 
 // workoutFields are the fields that are shown without details.
 var workoutFields = []string{"duration", "distance", "calories", "steps", "avg_hrm", "max_hrm", "min_hrm", "avg_pace",
+	"elevation_gained", "avg_power_watts",
 	"train_effect", "anaerobic_train_effect", "train_load", "recover_time", "vo2_max"}
 
 // Workouts returns workout summaries.
 func (q *Querier) Workouts(ctx context.Context, in ListInput) (*List, error) {
-	list, err := q.newList(in, defaultEntries, "duration and recover_time in seconds, distance in meters, pace in seconds per km.")
+	list, err := q.newList(in, defaultEntries, "duration and recover_time in seconds, distance in meters, pace in seconds per km, elevation_gained in meters, power in watts.")
 	if err != nil {
 		return nil, err
 	}

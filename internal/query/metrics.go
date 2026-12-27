@@ -39,6 +39,18 @@ var aliases = map[string]string{
 	"calories_active":    "calories.calories",
 	"calories_total":     "calories.total_calories",
 	"floors":             "floors.floors",
+	"elevation_gained":   "elevation.gained",
+	"wheelchair_pushes":  "wheelchair.pushes",
+	"mindfulness":        "mindfulness.duration_s",
+	"water":              "hydration.liters",
+	"calories_eaten":     "nutrition.kcal",
+	"protein_eaten":      "nutrition.protein_g",
+	"carbs_eaten":        "nutrition.carbs_g",
+	"fat_eaten":          "nutrition.fat_g",
+	"sugar_eaten":        "nutrition.sugar_g",
+	"fiber_eaten":        "nutrition.fiber_g",
+	"sodium_eaten":       "nutrition.sodium_g",
+	"height":             "height.m",
 	"vo2_max":            "vo2_max.vo2_max",
 	"training_load":      "training_load.wtl_sum",
 	"pai":                "pai.total_pai",
@@ -71,7 +83,7 @@ func (q *Querier) metric(ctx context.Context, name string) (metric, error) {
 func isAdditive(stored string) bool {
 	key, field, _ := strings.Cut(stored, ".")
 	switch key {
-	case "steps", "calories", "floors":
+	case "steps", "calories", "floors", "elevation", "wheelchair", "hydration", "nutrition":
 		return true
 	}
 	return field == "duration_s" || field == "event"

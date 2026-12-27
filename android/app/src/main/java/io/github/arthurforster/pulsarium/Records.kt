@@ -1,6 +1,9 @@
+@file:OptIn(ExperimentalMindfulnessSessionApi::class)
+
 package io.github.arthurforster.pulsarium
 
 import androidx.health.connect.client.aggregate.AggregateMetric
+import androidx.health.connect.client.feature.ExperimentalMindfulnessSessionApi
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.BasalMetabolicRateRecord
 import androidx.health.connect.client.records.BloodGlucoseRecord
@@ -9,23 +12,38 @@ import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.BodyTemperatureRecord
 import androidx.health.connect.client.records.BodyWaterMassRecord
 import androidx.health.connect.client.records.BoneMassRecord
+import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
 import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.FloorsClimbedRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
+import androidx.health.connect.client.records.HeightRecord
+import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.LeanBodyMassRecord
+import androidx.health.connect.client.records.MindfulnessSessionRecord
+import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
+import androidx.health.connect.client.records.PowerRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SkinTemperatureRecord
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.SpeedRecord
+import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.WheelchairPushesRecord
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Length
+import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.units.Power
+import androidx.health.connect.client.units.Velocity
+import androidx.health.connect.client.units.Volume
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Duration
@@ -38,21 +56,55 @@ import kotlin.reflect.KClass
 data class Entry(val kind: String, val json: JSONObject)
 
 /** Kinds of which only the total of a day matters. Health Connect counts steps of phone and watch once. */
-class Total(val kind: String, val field: String, val metric: AggregateMetric<*>)
+class Total(val kind: String, vararg fields: Pair<String, AggregateMetric<*>>) {
+    val fields = fields.toMap()
+}
 
 val totals: Map<KClass<out Record>, Total> = mapOf(
-    StepsRecord::class to Total("steps", "count", StepsRecord.COUNT_TOTAL),
-    DistanceRecord::class to Total("distance", "meters", DistanceRecord.DISTANCE_TOTAL),
+    StepsRecord::class to Total("steps", "count" to StepsRecord.COUNT_TOTAL),
+    DistanceRecord::class to Total("distance", "meters" to DistanceRecord.DISTANCE_TOTAL),
     ActiveCaloriesBurnedRecord::class to
-        Total("active_calories", "calories", ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL),
-    TotalCaloriesBurnedRecord::class to Total("total_calories", "calories", TotalCaloriesBurnedRecord.ENERGY_TOTAL),
+        Total("active_calories", "calories" to ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL),
+    TotalCaloriesBurnedRecord::class to Total("total_calories", "calories" to TotalCaloriesBurnedRecord.ENERGY_TOTAL),
+    FloorsClimbedRecord::class to Total("floors", "floors" to FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL),
+    ElevationGainedRecord::class to Total("elevation_gained", "meters" to ElevationGainedRecord.ELEVATION_GAINED_TOTAL),
+    WheelchairPushesRecord::class to Total("wheelchair_pushes", "count" to WheelchairPushesRecord.COUNT_TOTAL),
+    HydrationRecord::class to Total("hydration", "liters" to HydrationRecord.VOLUME_TOTAL),
+    // Not "nutrition", which are the single meals of HC Webhook.
+    NutritionRecord::class to Total(
+        "nutrition_total",
+        "calories" to NutritionRecord.ENERGY_TOTAL,
+        "protein_grams" to NutritionRecord.PROTEIN_TOTAL,
+        "carbs_grams" to NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL,
+        "fat_grams" to NutritionRecord.TOTAL_FAT_TOTAL,
+        "sugar_grams" to NutritionRecord.SUGAR_TOTAL,
+        "dietary_fiber_grams" to NutritionRecord.DIETARY_FIBER_TOTAL,
+        "sodium_grams" to NutritionRecord.SODIUM_TOTAL,
+    ),
 )
 
-/** All kinds of records that the service stores. The app asks for no others. */
+/** What a workout gets from other records of its time. */
+val workoutDetails: Map<KClass<out Record>, Map<String, AggregateMetric<*>>> = mapOf(
+    DistanceRecord::class to mapOf("distance_meters" to DistanceRecord.DISTANCE_TOTAL),
+    HeartRateRecord::class to
+        mapOf("avg_heart_rate_bpm" to HeartRateRecord.BPM_AVG, "max_heart_rate_bpm" to HeartRateRecord.BPM_MAX),
+    ActiveCaloriesBurnedRecord::class to mapOf("active_calories" to ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL),
+    StepsRecord::class to mapOf("steps" to StepsRecord.COUNT_TOTAL),
+    ElevationGainedRecord::class to mapOf("elevation_meters" to ElevationGainedRecord.ELEVATION_GAINED_TOTAL),
+    SpeedRecord::class to mapOf("max_speed_mps" to SpeedRecord.SPEED_MAX),
+    PowerRecord::class to mapOf("avg_power_watts" to PowerRecord.POWER_AVG, "max_power_watts" to PowerRecord.POWER_MAX),
+    StepsCadenceRecord::class to
+        mapOf("avg_cadence_spm" to StepsCadenceRecord.RATE_AVG, "max_cadence_spm" to StepsCadenceRecord.RATE_MAX),
+    CyclingPedalingCadenceRecord::class to
+        mapOf("avg_cadence_rpm" to CyclingPedalingCadenceRecord.RPM_AVG, "max_cadence_rpm" to CyclingPedalingCadenceRecord.RPM_MAX),
+)
+
+/** All kinds of records that the app sends. */
 val recordTypes: Set<KClass<out Record>> = totals.keys + setOf(
     BasalMetabolicRateRecord::class, BloodGlucoseRecord::class, BloodPressureRecord::class, BodyFatRecord::class,
     BodyTemperatureRecord::class, BodyWaterMassRecord::class, BoneMassRecord::class, ExerciseSessionRecord::class,
-    HeartRateRecord::class, HeartRateVariabilityRmssdRecord::class, LeanBodyMassRecord::class,
+    HeartRateRecord::class, HeartRateVariabilityRmssdRecord::class, HeightRecord::class, LeanBodyMassRecord::class,
+    MindfulnessSessionRecord::class, // Android 14 and later cannot add them up.
     OxygenSaturationRecord::class, RespiratoryRateRecord::class, RestingHeartRateRecord::class,
     SkinTemperatureRecord::class, SleepSessionRecord::class, Vo2MaxRecord::class, WeightRecord::class,
 )
@@ -61,6 +113,10 @@ val recordTypes: Set<KClass<out Record>> = totals.keys + setOf(
 fun number(value: Any): Number = when (value) {
     is Length -> value.inMeters
     is Energy -> value.inKilocalories
+    is Mass -> value.inGrams
+    is Volume -> value.inLiters
+    is Power -> value.inWatts
+    is Velocity -> value.inMetersPerSecond
     else -> value as Number
 }
 
@@ -70,17 +126,26 @@ fun Record.period(): Pair<Instant, Instant> = when (this) {
     is DistanceRecord -> startTime to endTime
     is ActiveCaloriesBurnedRecord -> startTime to endTime
     is TotalCaloriesBurnedRecord -> startTime to endTime
+    is FloorsClimbedRecord -> startTime to endTime
+    is ElevationGainedRecord -> startTime to endTime
+    is WheelchairPushesRecord -> startTime to endTime
+    is HydrationRecord -> startTime to endTime
+    is NutritionRecord -> startTime to endTime
     else -> throw IllegalArgumentException("no total")
 }
 
 /** When a record begins. */
 fun Record.begin(): Instant = when (this) {
-    is StepsRecord, is DistanceRecord, is ActiveCaloriesBurnedRecord, is TotalCaloriesBurnedRecord -> period().first
     is HeartRateRecord -> startTime
     is SkinTemperatureRecord -> startTime
+    is MindfulnessSessionRecord -> startTime
     is SleepSessionRecord -> startTime
     is ExerciseSessionRecord -> startTime
-    else -> Instant.parse(entries().single().json.getString("time")) // All others are single values.
+    else -> if (totals.keys.any { it.isInstance(this) }) {
+        period().first
+    } else {
+        Instant.parse(entries().single().json.getString("time")) // All others are single values.
+    }
 }
 
 /** Converts a record. Workouts lack what [Sync] adds, and totals have no entries. */
@@ -103,12 +168,19 @@ fun Record.entries(): List<Entry> = when (this) {
     )
     is BloodGlucoseRecord -> listOf(entry("blood_glucose", time, "mmol_per_liter" to level.inMillimolesPerLiter))
     is WeightRecord -> listOf(entry("weight", time, "kilograms" to weight.inKilograms))
+    is HeightRecord -> listOf(entry("height", time, "meters" to height.inMeters))
     is BodyFatRecord -> listOf(entry("body_fat", time, "percentage" to percentage.value))
     is BodyWaterMassRecord -> listOf(entry("body_water_mass", time, "kilograms" to mass.inKilograms))
     is BoneMassRecord -> listOf(entry("bone_mass", time, "kilograms" to mass.inKilograms))
     is LeanBodyMassRecord -> listOf(entry("lean_body_mass", time, "kilograms" to mass.inKilograms))
     is BasalMetabolicRateRecord -> listOf(entry("basal_metabolic_rate", time, "watts" to basalMetabolicRate.inWatts))
     is Vo2MaxRecord -> listOf(entry("vo2_max", time, "ml_per_kg_per_min" to vo2MillilitersPerMinuteKilogram))
+    is MindfulnessSessionRecord -> listOf(
+        Entry("mindfulness", JSONObject()
+            .put("start_time", startTime.toString())
+            .put("duration_seconds", Duration.between(startTime, endTime).seconds)
+            .put("metadata", origin())),
+    )
     is SleepSessionRecord -> listOf(
         Entry("sleep", JSONObject()
             .put("session_end_time", endTime.toString())

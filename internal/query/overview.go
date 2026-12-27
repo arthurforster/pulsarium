@@ -15,9 +15,10 @@ const (
 	maxOverviewDays     = 100
 )
 
-var overviewMetrics = []string{"steps", "distance", "calories_active", "calories_total", "heart_rate", "resting_heart_rate",
-	"hrv", "respiratory_rate", "spo2", "stress", "vo2_max", "training_load", "pai", "vitality", "weight", "body_fat",
-	"muscle_mass", "systolic", "diastolic", "blood_glucose", "body_temperature"}
+var overviewMetrics = []string{"steps", "distance", "calories_active", "calories_total", "floors", "elevation_gained",
+	"wheelchair_pushes", "water", "calories_eaten", "protein_eaten", "carbs_eaten", "fat_eaten", "mindfulness",
+	"heart_rate", "resting_heart_rate", "hrv", "respiratory_rate", "spo2", "stress", "vo2_max", "training_load", "pai",
+	"vitality", "weight", "body_fat", "muscle_mass", "systolic", "diastolic", "blood_glucose", "body_temperature"}
 
 var overviewSleepFields = []string{"start", "end", "nap", "asleep_min", "deep_min", "rem_min", "score", "hrv_avg", "breath_avg"}
 

@@ -51,8 +51,8 @@ func TestHuawei(t *testing.T) {
 		fake.AddMinute(h.at("2026-12-20T23:50").Add(time.Duration(i)*time.Minute), 4, object{"distance": 150, "duration": 1})
 	}
 	fake.AddRecord(h.at("2026-12-25T07:30"), 7, "DATA_POINT_DYNAMIC_HEARTRATE", "64")
-	if run := h.sync(store.RunOK); run.Requests != 11 { // A new access token, and two weeks of five streams.
-		t.Errorf("Requests = %d, want 11", run.Requests)
+	if run := h.sync(store.RunOK); run.Requests != 13 { // A new access token, and two weeks of six streams.
+		t.Errorf("Requests = %d, want 13", run.Requests)
 	}
 	if a := h.account(); a.Vendor != syncer.Huawei || a.UserID != huaweitest.UserID || a.Refused || a.LastError != "" {
 		t.Errorf("Accounts() = %+v", a)
@@ -66,8 +66,8 @@ func TestHuawei(t *testing.T) {
 	fake.AddDay(h.at("2026-12-25T00:00"), 0, object{"steps": 5000})
 	fake.AddHealth(h.at("2026-12-25T00:00"), "professionalSleepTotal", "professionalSleep", night("2026-12-25T08:15"))
 	h.restart()
-	if run := h.sync(store.RunOK); run.Requests != 5+1 {
-		t.Errorf("Requests = %d, want 6", run.Requests)
+	if run := h.sync(store.RunOK); run.Requests != 6+1 {
+		t.Errorf("Requests = %d, want 7", run.Requests)
 	}
 	h.wantCount(1, "SELECT count(*) FROM sample JOIN metric ON metric.id=metric WHERE name='steps.steps' AND value=5000")
 	h.wantCount(1, "SELECT count(*) FROM sleep")
@@ -113,7 +113,7 @@ func TestHuaweiRefusedLogin(t *testing.T) {
 
 func TestHuaweiOptionalStreams(t *testing.T) {
 	h, fake := newHuaweiHarness(t)
-	fake.Fail("getHealthData", `{"resultCode":30005}`) // heart rate and weight
+	fake.Fail("getHealthData", `{"resultCode":30005}`) // heart rate, HRV and weight
 	h.sync(store.RunOK)
 	if got := h.problem("account:" + h.account().ID + ":weight"); got != "Huawei error code 30005" {
 		t.Errorf("problem = %q", got)

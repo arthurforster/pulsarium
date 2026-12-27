@@ -27,8 +27,10 @@ const (
 	typeWeight    = 8
 	typeSleep     = 9
 	typeStress    = 11
+	typeHRV       = 500044
 
 	pointHeartRate = "DATA_POINT_DYNAMIC_HEARTRATE"
+	pointHRV       = "HEART_RATE_VARIABILITY"
 	pointWeight    = "WEIGHT_BODYFAT_BROAD"
 
 	maxGap     = 15 * time.Minute // between two parts of a workout
@@ -65,6 +67,7 @@ var Streams = []Stream{
 	{"health", true, (*Client).health},
 	{"workouts", true, (*Client).workouts},
 	{"heart_rate", false, (*Client).heartRate},
+	{"hrv", false, (*Client).hrv},
 	{"weight", false, (*Client).weight},
 }
 
@@ -103,6 +106,7 @@ func (c *Client) activity(ctx context.Context, from, to time.Time) (out Records,
 		Steps    number `json:"steps"`
 		Distance number `json:"distance"` // meters
 		Calories number `json:"calorie"`  // 0.001 kcal
+		Floors   number `json:"floor"`
 	}
 	var reply struct {
 		Rows []struct {
@@ -132,6 +136,7 @@ func (c *Client) activity(ctx context.Context, from, to time.Time) (out Records,
 		out.add("steps.steps", at, v.Steps)
 		out.add("steps.distance", at, v.Distance)
 		out.add("calories.calories", at, v.Calories/1000)
+		out.add("floors.floors", at, v.Floors)
 	}
 	return out, nil
 }
@@ -375,20 +380,46 @@ func points(records []record, key string, f func(at time.Time, value string) boo
 
 // heartRate reads the single measurements.
 func (c *Client) heartRate(ctx context.Context, from, to time.Time) (out Records, err error) {
-	var reply recordsReply[record]
-	if err := c.query(ctx, recordPath, map[string]any{
-		"type": typeHeartRate, "queryType": 2, "dataType": 2, "deviceCode": 0,
-		"startTime": from.UnixMilli(), "endTime": to.UnixMilli() - 1,
-	}, &reply); err != nil {
+	records, err := c.measurements(ctx, typeHeartRate, from, to)
+	if err != nil {
 		return out, err
 	}
-	out.Unreadable = points(reply.all(), pointHeartRate, func(at time.Time, value string) bool {
+	out.Unreadable = points(records, pointHeartRate, func(at time.Time, value string) bool {
 		var bpm number
 		err := json.Unmarshal([]byte(value), &bpm)
 		out.add("heart_rate.bpm", at, bpm)
 		return err == nil
 	})
 	return out, nil
+}
+
+// hrv reads the single values of the heart rate variability.
+func (c *Client) hrv(ctx context.Context, from, to time.Time) (out Records, err error) {
+	records, err := c.measurements(ctx, typeHRV, from, to)
+	if err != nil {
+		return out, err
+	}
+	out.Unreadable = points(records, pointHRV, func(at time.Time, value string) bool {
+		var v struct {
+			RMSSD *number `json:"heartRateVariabilityRMSSD"` // milliseconds
+		}
+		if json.Unmarshal([]byte(value), &v) != nil || v.RMSSD == nil {
+			return false
+		}
+		out.add("hrv.rmssd", at, *v.RMSSD)
+		return true
+	})
+	return out, nil
+}
+
+// measurements reads the records of one type by their exact time.
+func (c *Client) measurements(ctx context.Context, typ int, from, to time.Time) ([]record, error) {
+	var reply recordsReply[record]
+	err := c.query(ctx, recordPath, map[string]any{
+		"type": typ, "queryType": 2, "dataType": 2, "deviceCode": 0,
+		"startTime": from.UnixMilli(), "endTime": to.UnixMilli() - 1,
+	}, &reply)
+	return reply.all(), err
 }
 
 // nobody marks a weighing that the scale could not assign to a person.

@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- More values from Health Connect: floors, elevation gained, water, nutrition, mindfulness, wheelchair pushes and height. Workouts also get calories, steps, elevation gained, maximum speed, power and cadence. This needs the new version of the app. If it is already connected, tap **Change access** there and allow the new kinds of data.
+- Huawei: single values of the heart rate variability, and floors per day.
+- `daily_overview` and `summary` show floors, also those of Xiaomi.
+
 ### Fixed
 
 - `newest_data` also considers sleep and workouts. It looked too old when only a night had arrived.

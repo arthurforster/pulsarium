@@ -27,7 +27,8 @@ const (
 		"It comes from the user's phone or from the clouds of Xiaomi and Huawei. " +
 		"Every answer states in data_status how old the data is. " +
 		"Absent values were not measured. They are not 0 and must not be estimated. " +
-		"Units: kg, mmHg, °C, blood glucose in mmol/l, distance in m, basal metabolism in kcal per day. " +
+		"Units: kg, mmHg, °C, blood glucose in mmol/l, distance in m, basal metabolism in kcal per day, " +
+		"height and elevation in m, water in l, nutrients in g, mindfulness in s. " +
 		"Start with summary, which is short and includes the notes. Load single days or values only where that is not enough. " +
 		"Save with save_note what the user tells about a day, and the result of an analysis that was worth the effort, " +
 		"so that nobody has to work it out again. Do not repeat an analysis that a note has, unless it is incomplete or the user asks for it. " +

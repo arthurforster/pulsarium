@@ -183,13 +183,14 @@ func TestIsHost(t *testing.T) {
 func TestActivity(t *testing.T) {
 	h := newHarness(t)
 	sunday, monday := h.at("2026-10-25T00:00"), h.at("2026-10-26T00:00") // The clocks change on Sunday.
-	h.cloud.AddDay(sunday, 0, object{"steps": 8000, "distance": "5600", "calorie": 312500, "duration": 80})
+	h.cloud.AddDay(sunday, 0, object{"steps": 8000, "distance": "5600", "calorie": 312500, "duration": 80, "floor": 7})
 	h.cloud.AddDay(sunday, 4, object{"steps": 3000})
 	h.cloud.AddDay(monday, 0, object{"steps": 900, "distance": 0, "calorie": -1}) // the smaller copy of another device
 	h.cloud.AddDay(monday, 0, object{"steps": 1000, "distance": 0, "calorie": -1})
 	h.cloud.AddDay(h.at("2026-10-27T00:00"), 0, object{"steps": 5}) // outside
 	h.wantSamples(h.fetch("activity", "2026-10-20", "2026-10-27").Samples,
 		sample("steps.steps", sunday, 8000), sample("steps.distance", sunday, 5600), sample("calories.calories", sunday, 312.5),
+		sample("floors.floors", sunday, 7),
 		sample("steps.steps", monday, 1000))
 }
 
@@ -265,6 +266,14 @@ func TestSingleValues(t *testing.T) {
 	h.cloud.AddRecord(h.at("2026-10-26T07:31"), typeHeartRate, pointHeartRate, "x")
 	out := h.fetch("heart_rate", "2026-10-20", "2026-10-27")
 	h.wantSamples(out.Samples, sample("heart_rate.bpm", at, 72))
+	if out.Unreadable != 1 {
+		t.Errorf("Unreadable = %d, want 1", out.Unreadable)
+	}
+
+	h.cloud.AddRecord(at, typeHRV, pointHRV, `{"heartRateVariabilityRMSSD":42}`)
+	h.cloud.AddRecord(h.at("2026-10-26T07:31"), typeHRV, pointHRV, `{"other":42}`)
+	out = h.fetch("hrv", "2026-10-20", "2026-10-27")
+	h.wantSamples(out.Samples, sample("hrv.rmssd", at, 42))
 	if out.Unreadable != 1 {
 		t.Errorf("Unreadable = %d, want 1", out.Unreadable)
 	}

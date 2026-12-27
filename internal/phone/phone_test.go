@@ -157,6 +157,32 @@ func TestTotalsAbroad(t *testing.T) {
 	h.want(steps, err, `"rows":[["2026-12-24",6000,1],["2026-12-25",7000,1]]`)
 }
 
+func TestActivityAndNutrition(t *testing.T) {
+	h := newHarness(t)
+	const at = `"start_time":"2026-12-23T23:00:00Z","day":"2026-12-24"`
+	h.mustUpload(`{"floors":[{"floors":12,` + at + `}],"elevation_gained":[{"meters":36.5,` + at + `}],
+		"wheelchair_pushes":[{"count":900,` + at + `}],"hydration":[{"liters":1.75,` + at + `}],
+		"mindfulness":[{"duration_seconds":400,"start_time":"2026-12-24T06:00:00Z","metadata":{"data_origin":"com.example.calm"}},
+			{"duration_seconds":200,"start_time":"2026-12-24T20:00:00Z","metadata":{"data_origin":"com.example.calm"}}],
+		"nutrition_total":[{"calories":2100,"protein_grams":95,"sugar_grams":0,` + at + `}],
+		"height":[{"meters":1.82,"time":"2026-12-24T08:00:00Z"}],
+		"exercise":[{"type":"8","start_time":"2026-12-24T09:00:00Z","end_time":"2026-12-24T10:00:00Z","active_calories":310,"elevation_meters":120,"avg_power_watts":180}]}`)
+	overview, err := h.Overview(t.Context(), query.ListInput{})
+	h.want(overview, err, `"floors":{"Phone total":12}`, `"elevation_gained":{"Phone total":36.5}`, `"wheelchair_pushes":{"Phone total":900}`,
+		`"water":{"Phone total":1.75}`, `"mindfulness":{"com.example.calm":600}`, `"calories_eaten":{"Phone total":2100}`, `"protein_eaten":{"Phone total":95}`)
+	if _, ok := overview.Items[0]["fat_eaten"]; ok {
+		t.Error("fat that nobody recorded is shown")
+	}
+	for metric, want := range map[string]string{"sugar_eaten": `["2026-12-24",0,1]`, "height": "1.82"} {
+		rows, err := h.Timeseries(t.Context(), query.TimeseriesInput{Metric: metric})
+		h.want(rows, err, want)
+	}
+	workouts, err := h.Workouts(t.Context(), query.ListInput{})
+	h.want(workouts, err, `"type":"biking"`, `"calories":310`, `"elevation_gained":120`, `"avg_power_watts":180`)
+	status, err := h.Status(t.Context())
+	h.want(status, err, `"nutrition.kcal"`)
+}
+
 func TestTestButtonStoresNothing(t *testing.T) {
 	h := newHarness(t)
 	h.mustUpload(strings.Replace(day, "{", `{"test":true,`, 1))
