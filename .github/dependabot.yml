@@ -10,6 +10,8 @@ updates:
     schedule: {interval: monthly}
     groups:
       web: {patterns: ["*"]}
+    ignore: # svelte-check cannot read Svelte files with TypeScript 7 yet
+      - {dependency-name: typescript, update-types: ["version-update:semver-major"]}
   - package-ecosystem: docker
     directory: /
     schedule: {interval: monthly}
