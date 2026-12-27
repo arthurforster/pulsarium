@@ -1,0 +1,167 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f4f6, #0e1013);
+  --card: light-dark(#ffffff, #181b20);
+  --raised: light-dark(#f3f4f6, #23272e);
+  --ink: light-dark(#14171c, #f1f3f5);
+  --soft: light-dark(#5c636e, #9aa3af);
+  --line: light-dark(#e3e6ea, #2a2f37);
+  --pulse: light-dark(#e0402f, #ff6b5a);
+  --ok: light-dark(#16834f, #3ecf8e);
+  --button: light-dark(#14171c, #f1f3f5);
+  --on-button: light-dark(#ffffff, #14171c);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  font-size: clamp(1.9rem, 7vw, 2.5rem);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pulse);
+  outline-offset: 2px;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--bg);
+}
+
+label span {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+}
+
+summary {
+  cursor: pointer;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border-radius: 0.8rem;
+  background: var(--button);
+  color: var(--on-button);
+  font-weight: 600;
+  transition: transform 0.2s var(--ease);
+}
+
+.primary:active:enabled {
+  transform: scale(0.98);
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--soft);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.round:hover:enabled {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.error {
+  color: var(--pulse);
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

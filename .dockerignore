@@ -1,0 +1,13 @@
+# Only what the build needs. This keeps .env and data out of the image.
+*
+!cmd
+!internal
+internal/web/dist
+!internal/web/dist/app.apk
+!web
+web/node_modules
+!go.mod
+!go.sum
+!LICENSE
+!NOTICE.md
+**/*_test.go

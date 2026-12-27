@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Pulsarium</string>
+    <string name="start_title">Connect your phone</string>
+    <string name="start_text">On this phone, open the website of %s in the browser, which runs on your server. Choose your brand there and tap “Connect with the app”.</string>
+    <string name="link_title">This link is not valid</string>
+    <string name="link_text">Open the website of %s on your server again and tap “Connect with the app” there. Its address must start with https.</string>
+    <string name="ask_title">Send your health data there?</string>
+    <string name="ask_text">Address: %s\n\nOnly continue if this is your own service and you have just opened the connection yourself.</string>
+    <string name="connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="again">Try again</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="install_title">Health Connect is missing</string>
+    <string name="install_text">Install or update Health Connect by Google. The app of your watch stores its values there.</string>
+    <string name="install">Open the Play Store</string>
+    <string name="unavailable_title">Not possible on this phone</string>
+    <string name="unavailable_text">Health Connect is not available here.</string>
+    <string name="access_title">Almost done</string>
+    <string name="access_text">Allow the access to your values in Health Connect. The app only reads them and sends them to your service.</string>
+    <string name="denied_text">Without access there is nothing to send. Allow it in Health Connect under app permissions.</string>
+    <string name="allow">Allow access</string>
+    <string name="connected_title">Connected</string>
+    <string name="connected_text">Your values go to %s.</string>
+    <string name="nothing_title">Nothing connected yet</string>
+    <string name="home_text">%1$s fetches this data itself, this phone does not have to do anything.</string>
+    <string name="home_unreachable">%1$s cannot be reached at the moment. This is what was known last.</string>
+    <string name="health_connect" translatable="false">Health Connect</string>
+    <string name="source_empty">No data yet</string>
+    <string name="source_syncing">Fetching data …</string>
+    <string name="source_refused">The login has expired</string>
+    <string name="source_failed">The last sync failed</string>
+    <string name="open_site">Open the website</string>
+    <string name="forget">Remove from this app</string>
+    <string name="last_sync">Last sync: %s</string>
+    <string name="background_on">New values follow by themselves about every hour.</string>
+    <string name="background_off">Without access in the background, new values are sent whenever you open this app.</string>
+    <string name="send">Send now</string>
+    <string name="change_access">Change access</string>
+    <string name="busy_title">One moment</string>
+    <string name="busy_text">The first time can take a few minutes.</string>
+    <string name="problem_title">That did not work</string>
+    <string name="problem_refused">Your service no longer accepts this connection. Open its web interface and connect the phone again.</string>
+    <string name="problem_unreachable">Your service cannot be reached. The app tries again by itself.</string>
+    <string name="problem_health_connect">Health Connect does not answer. The app tries again by itself.</string>
+    <string name="problem_login">Huawei did not accept the login.</string>
+
+    <string name="huawei_start_title">Connect Huawei</string>
+    <string name="huawei_start_text">Service: %s\n\n1. Log in on the page of Huawei.\n2. Tick “Select all” and tap “Allow”.\n\nYou enter your password only on the page of Huawei, the app does not read it. The service only gets access to your health data. Continue only if it is your own.</string>
+    <string name="huawei_login">Log in with Huawei</string>
+    <string name="huawei_stop">Cancel</string>
+    <string name="huawei_copy_report">Copy report</string>
+    <string name="huawei_report_copied">Copied. Login data is left out. Look it over before you send it.</string>
+    <string name="huawei_busy_text">Your service is taking over the login.</string>
+    <string name="huawei_done_title">Huawei is connected</string>
+    <string name="huawei_done_text">Your service now fetches the data itself, the app is not needed for it any more. Huawei ends the access after about 180 days. Then log in again the same way.</string>
+    <string name="huawei_done">Done</string>
+    <string name="huawei_unreachable">Your service or Huawei cannot be reached.</string>
+    <string name="huawei_failed_text">If it fails again, copy the report and send it to the developer.</string>
+    <string name="huawei_stopped_text">You ended the login. If “Allow” did not react, copy the report.</string>
+    <string name="huawei_no_browser">This phone has no working Android System WebView. Install or update it in the Play Store.</string>
+</resources>

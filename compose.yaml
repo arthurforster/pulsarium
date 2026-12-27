@@ -1,0 +1,35 @@
+# Prepare first: mkdir -p data && sudo chown 568:568 data && chmod 700 data
+services:
+  pulsarium:
+    image: ghcr.io/arthurforster/pulsarium:0.5.0
+    container_name: pulsarium
+    restart: unless-stopped
+    user: "568:568" # owner of ./data
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080" # for a TLS proxy on the same host
+    volumes:
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false # fail instead of writing to a wrong place
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "/pulsarium", "healthcheck"]
+      interval: 10m
+      timeout: 5s
+      retries: 2
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "2"

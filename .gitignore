@@ -1,0 +1,23 @@
+# Secrets and health data
+.env
+*.db
+*.db-wal
+*.db-shm
+token.json
+/data/
+
+# Build results
+/web/node_modules/
+/internal/web/dist/*
+!/internal/web/dist/.gitkeep
+/pulsarium
+/mi-bench
+/coverage.out
+/android/.gradle/
+/android/build/
+/android/app/build/
+
+# Keys that sign the app
+*.jks
+*.keystore
+*.p12

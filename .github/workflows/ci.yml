@@ -1,0 +1,93 @@
+# This workflow uses no third-party actions, only tools that the runner has.
+# To save minutes, a push to a branch starts nothing: run "make check" locally.
+name: ci
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths-ignore: ["**.md"]
+  schedule:
+    - cron: "17 4 1 * *" # finds new vulnerabilities in unchanged code
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TOKEN: ${{ github.token }}
+  # Fetches the commit without leaving the token in the Git configuration.
+  CHECKOUT: |
+    git init -q .
+    git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+      fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+    git checkout -q FETCH_HEAD
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        run: eval "$CHECKOUT"
+      # One job, because its steps share the compiled packages.
+      - name: Lint
+        run: make lint
+      - name: Test
+        run: make test
+      - name: Look for known vulnerabilities
+        run: make vuln
+
+  image:
+    needs: check
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # only used for version tags
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/pulsarium
+      VERSION_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+    steps:
+      - name: Check out
+        run: eval "$CHECKOUT"
+      # Updates only install with the same key, so a version without it must not appear.
+      - name: Build the app for Android
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE: ${{ runner.temp }}/release.p12
+        run: |
+          if [ -z "$ANDROID_KEY" ]; then
+            echo "The secret ANDROID_KEY is missing, see CONTRIBUTING.md."
+            [ "$GITHUB_REF_TYPE" != tag ]
+            exit
+          fi
+          trap 'rm -f "$ANDROID_KEYSTORE"' EXIT
+          printf '%s' "$ANDROID_KEY" | base64 -d > "$ANDROID_KEYSTORE"
+          make android "VERSION=${VERSION_TAG#v}"
+      - name: Build and try the image
+        run: |
+          docker buildx create --use >/dev/null
+          docker buildx build --load --build-arg "VERSION=${VERSION_TAG#v}" --build-arg "REVISION=$GITHUB_SHA" -t candidate .
+          ./scripts/smoke-test.sh candidate
+      - name: Build the release, publish version tags
+        run: |
+          set -- --output=type=cacheonly
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = tag ]; then
+            set -- --push
+            case "$VERSION_TAG" in
+              *-*) ;; # a pre-release like v1.0.0-rc.1
+              *) set -- "$@" -t "$IMAGE:latest" ;;
+            esac
+            printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+            trap 'docker logout ghcr.io' EXIT
+          fi
+          docker buildx build --platform linux/amd64,linux/arm64 --sbom=true --provenance=mode=max \
+            --build-arg "VERSION=${VERSION_TAG#v}" --build-arg "REVISION=$GITHUB_SHA" \
+            -t "$IMAGE:${VERSION_TAG#v}" "$@" .

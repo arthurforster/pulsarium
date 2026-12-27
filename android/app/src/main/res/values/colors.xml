@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#f3f4f6</color>
+    <color name="ink">#14171c</color>
+    <color name="soft">#5c636e</color>
+    <color name="button">#14171c</color>
+    <color name="on_button">#ffffff</color>
+    <color name="card">#ffffff</color>
+    <color name="good">#2f9e6b</color>
+    <color name="pulse">#ff6b5a</color>
+    <color name="icon_background">#0e1013</color>
+</resources>

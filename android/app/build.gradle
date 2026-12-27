@@ -1,0 +1,78 @@
+plugins {
+    id 'com.android.application' version '9.5.3'
+}
+
+// The version of the service, which offers the app for download.
+def version = System.getenv('VERSION') ?: '0.0.0'
+def numbers = version.findAll(/\d+/)*.toInteger() + [0, 0, 0]
+
+android {
+    namespace = 'io.github.arthurforster.pulsarium'
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = 'io.github.arthurforster.pulsarium'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = numbers[0] * 1_000_000 + numbers[1] * 1_000 + numbers[2] + 1
+        versionName = version
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // The key is never part of the repository. Without it the build is unsigned.
+    def keystore = System.getenv('ANDROID_KEYSTORE')
+    signingConfigs {
+        if (keystore) {
+            release {
+                storeFile = file(keystore)
+                storePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias = 'release'
+                keyPassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (keystore) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    lint {
+        warningsAsErrors = true
+        // Versions are raised on purpose, not whenever a new one appears.
+        disable 'AndroidGradlePluginVersion', 'GradleDependency', 'NewerVersionAvailable', 'OldTargetApi'
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.core:core-ktx:1.16.0'
+    implementation 'androidx.health.connect:connect-client:1.1.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+
+    // Its own version of the client is a preview.
+    testImplementation('androidx.health.connect:connect-testing:1.0.0-alpha03') {
+        transitive = false
+    }
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517' // Android's own is only a stub in tests.
+}
