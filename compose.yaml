@@ -1,7 +1,7 @@
 # Prepare first: mkdir -p data && sudo chown 568:568 data && chmod 700 data
 services:
   pulsarium:
-    image: ghcr.io/arthurforster/pulsarium:0.5.0
+    image: ghcr.io/arthurforster/pulsarium:0.5.1
     container_name: pulsarium
     restart: unless-stopped
     user: "568:568" # owner of ./data
