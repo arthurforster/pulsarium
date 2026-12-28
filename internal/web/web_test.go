@@ -375,12 +375,25 @@ func TestGuessing(t *testing.T) {
 		}
 	}
 	for _, forged := range []string{"1.1.1.1", "2.2.2.2", "3.3.3.3", "4.4.4.4", "5.5.5.5"} {
-		try("nobody", "x", forged+", 203.0.113.5", http.StatusUnauthorized)
+		try("Bert", "x", forged+", 203.0.113.5", http.StatusUnauthorized)
 	}
-	try("Bert", password, "6.6.6.6, 203.0.113.5", http.StatusTooManyRequests)
+	try(" bert", password, "6.6.6.6, 203.0.113.5", http.StatusTooManyRequests)
 	try("Bert", password, "203.0.113.6", http.StatusOK)
+
+	// Somebody else at home forgot a password.
+	for range 5 {
+		try("Anna", "x", "203.0.113.7", http.StatusUnauthorized)
+	}
+	try("Anna", "x", "203.0.113.7", http.StatusTooManyRequests)
+	try("Bert", password, "203.0.113.7", http.StatusOK)
+	// Trying many names does not help, and an own login in between neither.
+	for i := range 15 {
+		try("name"+strconv.Itoa(i), "x", "203.0.113.7", http.StatusUnauthorized)
+	}
+	try("Bert", password, "203.0.113.7", http.StatusTooManyRequests)
+
 	for _, host := range []string{"1", "2", "3", "4", "5"} {
-		try("nobody", "x", "2001:db8:0:1::"+host, http.StatusUnauthorized)
+		try("Bert", "x", "2001:db8:0:1::"+host, http.StatusUnauthorized)
 	}
 	try("Bert", password, "2001:db8:0:1::6", http.StatusTooManyRequests) // the same connection
 	try("Bert", password, "2001:db8:0:2::6", http.StatusOK)

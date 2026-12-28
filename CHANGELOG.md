@@ -12,6 +12,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Fixed
 
+- After 5 wrong passwords, only this user has to wait 15 minutes. Before, this locked out everybody at the same internet connection.
 - `newest_data` also considers sleep and workouts. It looked too old when only a night had arrived.
 - After a change of the watch, `summary` left out metrics as long as the old watch had more days. Now the days of the period decide.
 - While older data was fetched, the first part of a night could replace the complete one.

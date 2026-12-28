@@ -18,52 +18,72 @@ const (
 	sessionTime   = 24 * time.Hour      // or until the browser closes
 	stayTime      = 90 * 24 * time.Hour // for users who want to stay logged in
 
-	maxFailures  = 5 // of one address in failureWindow
-	failureTime  = 15 * time.Minute
-	maxAddresses = 1000 // to remember
-	ipv6Network  = 64   // bits that one connection to the internet has in common
+	maxFailures        = 5  // for one user from one address in failureTime
+	maxAddressFailures = 20 // for all users from one address
+	failureTime        = 15 * time.Minute
+	maxAttempts        = 5000 // to remember
+	maxNameBytes       = 200  // to remember of a name, more than any user has
+	ipv6Network        = 64   // bits that one connection to the internet has in common
 )
 
-// guard slows down people who guess passwords. Its zero value is ready to use.
+// guard slows down people who guess passwords. A forgotten password locks out
+// only its user, not the others at home, who share an address. Its zero value is
+// ready to use.
 type guard struct {
 	mu       sync.Mutex // also limits the work to one password at a time
-	failures map[string]failures
+	failures map[attempt]failures
 }
+
+// attempt says what failures are counted for. Without a name these are all of
+// the address, so that nobody can try many names.
+type attempt struct{ address, name string }
 
 type failures struct {
 	count int
 	until time.Time
 }
 
-// try calls check unless the address has failed too often.
-func (g *guard) try(address string, now time.Time, check func() error) error {
+// try calls check unless the user or the address has failed too often.
+func (g *guard) try(address, name string, now time.Time, check func() error) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	f := g.failures[address]
-	if !now.Before(f.until) {
-		f = failures{until: now.Add(failureTime)}
-	}
-	if f.count >= maxFailures {
+	name = strings.ToLower(strings.TrimSpace(name))
+	user, all := attempt{address, strings.Clone(name[:min(len(name), maxNameBytes)])}, attempt{address: address}
+	if g.count(user, now) >= maxFailures || g.count(all, now) >= maxAddressFailures {
 		return &problem{http.StatusTooManyRequests, "attempts", ""}
 	}
 	err := check()
-	if !errors.Is(err, people.ErrLogin) {
-		if err == nil {
-			delete(g.failures, address)
-		}
-		return err
+	switch {
+	case err == nil:
+		delete(g.failures, user)
+	case errors.Is(err, people.ErrLogin):
+		g.add(user, now)
+		g.add(all, now)
 	}
-	f.count++
+	return err
+}
+
+func (g *guard) count(a attempt, now time.Time) int {
+	if f := g.failures[a]; now.Before(f.until) {
+		return f.count
+	}
+	return 0
+}
+
+func (g *guard) add(a attempt, now time.Time) {
+	f := failures{g.count(a, now) + 1, now.Add(failureTime)}
+	if f.count > 1 {
+		f.until = g.failures[a].until
+	}
 	if g.failures == nil {
-		g.failures = map[string]failures{}
+		g.failures = map[attempt]failures{}
 	}
 	for old, o := range g.failures {
-		if !now.Before(o.until) || len(g.failures) >= maxAddresses {
+		if !now.Before(o.until) || len(g.failures) >= maxAttempts {
 			delete(g.failures, old)
 		}
 	}
-	g.failures[address] = f
-	return err
+	g.failures[a] = f
 }
 
 // clientAddress returns where a request comes from. Only a proxy in the own
@@ -114,7 +134,7 @@ func (s *Server) logIn(w http.ResponseWriter, r *http.Request) (any, error) {
 	var p *people.Person
 	var incomplete bool
 	ctx := r.Context()
-	err := s.logins.try(clientAddress(r), time.Now(), func() (err error) {
+	err := s.logins.try(clientAddress(r), in.Name, time.Now(), func() (err error) {
 		p, incomplete, err = s.People.LogIn(ctx, in.Login)
 		return err
 	})
