@@ -10,7 +10,7 @@
   "devDependencies": {
     "@lucide/svelte": "^1.96.0",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
-    "simple-icons": "^16.41.0",
+    "simple-icons": "^16.42.0",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
     "typescript": "^6.0.3",
