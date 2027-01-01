@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.5.2] - 2027-01-01
+
 ### Added
 
 - Scales in a home that somebody else shares in Xiaomi Home. Everybody connects their own account and gets their own measurements. Not yet confirmed with a real account.
