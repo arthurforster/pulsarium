@@ -90,7 +90,7 @@ Die Webseite auf dem Android-Handy öffnen und die Marke antippen. Am Computer e
 
 **Mehrere Xiaomi-Konten:** Xiaomi noch einmal antippen und die Region wählen, zum Beispiel China. Uhren und Bänder kommen an, soweit die App Mi Fitness sie zeigt.
 
-**Waage in Xiaomi Home:** Sie braucht kein weiteres Konto und wird in jeder Region gefunden, auch in China. Gespeichert werden nur die Messungen des Kontoinhabers, die in der App ihm zugeordnet sind. Neue Waagen findet der Dienst einmal pro Woche oder sofort über **Jetzt abrufen**.
+**Waage in Xiaomi Home:** Sie braucht kein weiteres Konto und wird in jeder Region gefunden, auch in China und in einem Zuhause, das jemand anderes teilt. Dafür verbindet jeder sein eigenes Xiaomi-Konto. Gespeichert werden nur die Messungen des Kontoinhabers, die in der App ihm zugeordnet sind. Neue Waagen findet der Dienst einmal pro Woche oder sofort über **Jetzt abrufen**.
 
 ## 6. Werte prüfen
 

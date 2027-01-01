@@ -57,6 +57,36 @@ func TestScales(t *testing.T) {
 	}
 }
 
+// A scale in the home of somebody else delivers the values of this account.
+func TestSharedScale(t *testing.T) {
+	h := newHarness(t)
+	h.cloud.SetScale("de", xiaomitest.Scale{ID: "own", Model: "yunmai.scales.ms104", Weighings: []xiaomitest.Weighing{h.weighing(42, "2026-12-23T08:00", 71)}})
+	h.cloud.SetScale("cn", xiaomitest.Scale{ID: "a", Name: "Bathroom", Model: "yunmai.scales.ms104", Shared: true, Weighings: []xiaomitest.Weighing{
+		h.weighing(42, "2026-12-24T08:00", 70), h.weighing(43, "2026-12-24T09:00", 60),
+	}})
+	h.sync(store.RunOK)
+	h.wantCount(2, ownWeights)
+	h.wantCount(0, "SELECT count(*) FROM sample WHERE value=60")
+	h.wantCount(1, "SELECT count(*) FROM source WHERE sid='scale:cn:a' AND name='Bathroom'")
+}
+
+// Without the list of shared homes, the own scales still work.
+func TestSharedHomesRefused(t *testing.T) {
+	h := newHarness(t)
+	h.cloud.SetScale("de", xiaomitest.Scale{ID: "a", Model: "yunmai.scales.ms104", Weighings: []xiaomitest.Weighing{h.weighing(42, "2026-12-24T08:00", 70)}})
+	h.cloud.SetIntercept(func(path, _ string) (int, string) {
+		if strings.HasSuffix(path, "/gethome") {
+			return 0, `{"code":-3,"message":"denied"}`
+		}
+		return 0, ""
+	})
+	h.sync(store.RunOK)
+	h.wantCount(1, ownWeights)
+	if got := h.problem("scales"); got != "" {
+		t.Errorf("problem = %q, want none", got)
+	}
+}
+
 // Problems in Xiaomi Home must not affect the data of Mi Fitness.
 func TestScalesDoNotStopTheSync(t *testing.T) {
 	h := newHarness(t)

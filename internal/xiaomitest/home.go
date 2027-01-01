@@ -11,11 +11,14 @@ import (
 const (
 	homeApp      = "xiaomiio"
 	homePageSize = 20
+	sharedHome   = "7"
+	homeOwner    = "43"
 )
 
 // Scale is a scale in the app Xiaomi Home.
 type Scale struct {
 	ID, Name, Model string
+	Shared          bool // in the home of somebody else
 	Weighings       []Weighing
 }
 
@@ -33,6 +36,9 @@ type homeQuery struct {
 	Until int64       `json:"beginTime"`
 	DID   string      `json:"did"`
 	User  json.Number `json:"accountId"`
+	Home  json.Number `json:"home_id"`
+	Owner json.Number `json:"home_owner"`
+	After string      `json:"start_did"`
 }
 
 // SetScale adds or replaces a scale.
@@ -51,12 +57,33 @@ func (c *Cloud) answerHome(r *http.Request, region, path string, query dataQuery
 		return string(text)
 	}
 	scales := c.scales[region]
-	if path == "/home/device_list" {
+	devices := func(shared bool) []map[string]string {
 		list := []map[string]string{{"did": "1", "name": "Lamp", "model": "test.light.one"}}
 		for _, s := range scales {
-			list = append(list, map[string]string{"did": s.ID, "name": s.Name, "model": s.Model})
+			if s.Shared == shared {
+				list = append(list, map[string]string{"did": s.ID, "name": s.Name, "model": s.Model})
+			}
 		}
-		return encode(map[string]any{"list": list})
+		return list
+	}
+	switch path {
+	case "/home/device_list":
+		return encode(map[string]any{"list": devices(false)})
+	case "/v2/homeroom/gethome":
+		homes := []map[string]any{}
+		if slices.ContainsFunc(scales, func(s Scale) bool { return s.Shared }) {
+			homes = append(homes, map[string]any{"id": sharedHome, "uid": json.Number(homeOwner)})
+		}
+		return encode(map[string]any{"homelist": []any{map[string]any{"id": "6", "uid": 42}}, "share_home_list": homes})
+	case "/v2/home/home_device_list":
+		if query.Home != sharedHome || query.Owner != homeOwner {
+			return `{"code":-8,"message":"data type not valid"}`
+		}
+		list := devices(true)
+		if query.After == "" { // one device per page
+			return encode(map[string]any{"device_info": list[:1], "has_more": true, "max_did": list[0]["did"]})
+		}
+		return encode(map[string]any{"device_info": list[1:], "has_more": false, "max_did": ""})
 	}
 	page := &query.homeQuery
 	want := "/eco/common/scale/getUserDataByPage"

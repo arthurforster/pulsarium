@@ -25,7 +25,7 @@ Choose Xiaomi in the web interface and log in on the page of Xiaomi. The service
 
 Everybody can connect several accounts, also of different regions. Bands and watches arrive as far as the app Mi Fitness shows them.
 
-**Scales in Xiaomi Home** are found with the same login in every region, for example a scale from China next to a watch in Europe. Only measurements of the account's owner are stored, not those of other people on the same scale or those that nobody has claimed in the app. Not every model shares its data: `status` says so. Devices that are only in Zepp Life do not appear.
+**Scales in Xiaomi Home** are found with the same login in every region, for example a scale from China next to a watch in Europe. That includes homes that somebody else shares: everybody connects their own account. Only measurements of the account's owner are stored, not those of other people on the same scale or those that nobody has claimed in the app. Not every model shares its data: `status` says so. Devices that are only in Zepp Life do not appear.
 
 **With a token instead:** enter it in the web interface or in `.env` as `MI_USER_ID` and `MI_PASS_TOKEN`. This is the first account of the owner. A new value there replaces what the web interface saved for it. Both values are cookies: sign in at <https://account.xiaomi.com>, open the developer tools of the browser and copy `userId` and `passToken` of `account.xiaomi.com`. **The passToken is as valuable as your password.** Never post it anywhere.
 

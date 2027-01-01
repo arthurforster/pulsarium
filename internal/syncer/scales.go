@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"time"
 
@@ -76,7 +77,7 @@ func (p *xiaomiPull) findScales(ctx context.Context) error {
 	var refusal error
 	answered := false
 	for _, region := range config.Regions {
-		var found []xiaomi.Device
+		var found, shared []xiaomi.Device
 		err := p.home.ask(ctx, func() (err error) {
 			found, err = p.login.home.Scales(ctx, region)
 			return err
@@ -89,7 +90,17 @@ func (p *xiaomiPull) findScales(ctx context.Context) error {
 			return err
 		}
 		answered = true
-		for _, d := range found {
+		err = p.home.ask(ctx, func() (err error) {
+			shared, err = p.login.home.SharedScales(ctx, region)
+			return err
+		})
+		switch {
+		case isRefusal(err): // The others still count.
+			slog.Info("shared homes refused", "region", region, "cause", err)
+		case err != nil:
+			return err
+		}
+		for _, d := range append(found, shared...) {
 			scale := store.Scale{Region: region, ID: d.ID, Model: d.Model}
 			if err := p.batch.PutSource(ctx, scale.Source(), cmp.Or(d.Name, "Scale"), d.Model); err != nil {
 				return &storeError{err}

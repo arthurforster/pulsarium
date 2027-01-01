@@ -10,6 +10,9 @@ import (
 
 const (
 	devicesPath      = "/home/device_list"
+	homesPath        = "/v2/homeroom/gethome"
+	homeDevicesPath  = "/v2/home/home_device_list"
+	homeLimit        = 300 // homes, and devices of a page
 	scalePath        = "/eco/common/scale/getUserDataByPage"
 	chineseScalePath = "/eco/scale/getData"
 	scalePageSize    = 20
@@ -39,27 +42,69 @@ func (h Home) call(ctx context.Context, region, path string, header http.Header,
 	return h.post(ctx, base+"/app", path, header, payload, result)
 }
 
-// Scales lists the scales that are registered in a region.
+type homeDevice struct {
+	DID   string `json:"did"`
+	Name  string `json:"name"`
+	Model string `json:"model"`
+}
+
+// Scales lists the scales that the account itself has registered in a region.
 func (h Home) Scales(ctx context.Context, region string) ([]Device, error) {
 	var reply struct {
-		List []struct {
-			DID   string `json:"did"`
-			Name  string `json:"name"`
-			Model string `json:"model"`
-		} `json:"list"`
+		List []homeDevice `json:"list"`
 	}
 	// The second parameter also asks for devices of the partner Huami, such as older scales.
 	if err := h.call(ctx, region, devicesPath, nil, map[string]any{"getVirtualModel": false, "getHuamiDevices": 1}, &reply); err != nil {
 		return nil, err
 	}
+	return scalesOf(reply.List), nil
+}
+
+// SharedScales lists the scales in the homes that other people share with the
+// account, which the list of its own devices can lack. After an error, those
+// found so far are returned too.
+func (h Home) SharedScales(ctx context.Context, region string) ([]Device, error) {
+	var reply struct {
+		Homes []struct {
+			ID    id `json:"id"`
+			Owner id `json:"uid"`
+		} `json:"share_home_list"`
+	}
+	if err := h.call(ctx, region, homesPath, nil, map[string]any{"fg": true, "fetch_share": true, "fetch_share_dev": true,
+		"limit": homeLimit, "app_ver": 7}, &reply); err != nil {
+		return nil, err
+	}
 	var scales []Device
-	for _, d := range reply.List {
+	for _, home := range reply.Homes {
+		query := map[string]any{"home_id": json.Number(home.ID), "home_owner": json.Number(home.Owner), "limit": homeLimit,
+			"get_split_device": false, "support_smart_home": true}
+		for {
+			var page struct {
+				Devices []homeDevice `json:"device_info"`
+				More    bool         `json:"has_more"`
+				Last    string       `json:"max_did"`
+			}
+			if err := h.call(ctx, region, homeDevicesPath, nil, query, &page); err != nil {
+				return scales, err
+			}
+			scales = append(scales, scalesOf(page.Devices)...)
+			if !page.More || page.Last == "" || page.Last == query["start_did"] {
+				break
+			}
+			query["start_did"] = page.Last
+		}
+	}
+	return scales, nil
+}
+
+func scalesOf(devices []homeDevice) (scales []Device) {
+	for _, d := range devices {
 		// Models are called vendor.kind.number, for example yunmai.scales.ms104.
 		if parts := strings.Split(d.Model, "."); len(parts) == 3 && (parts[1] == "scales" || parts[1] == "scale") && d.DID != "" {
 			scales = append(scales, Device{ID: d.DID, Name: strings.TrimSpace(d.Name), Model: d.Model})
 		}
 	}
-	return scales, nil
+	return scales
 }
 
 // id is a number that also arrives as a string. Absent, null and 0 are "".
